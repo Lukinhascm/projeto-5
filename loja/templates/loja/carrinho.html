@@ -1,0 +1,38 @@
+{% extends 'loja/base.html' %}
+{% block titulo %}Carrinho | Marketplace IESB{% endblock %}
+{% block conteudo %}
+<h1>Seu carrinho</h1>
+{% if itens %}
+<table>
+<tr><th>Produto</th><th>Qtd</th><th>Subtotal</th><th></th></tr>
+{% for item in itens %}
+<tr>
+<td>{{ item.produto.nome }}</td>
+<td>{{ item.quantidade }}</td>
+<td>R$ {{ item.subtotal }}</td>
+<td>
+<form method="post" action="{% url 'remover_carrinho' item.produto.id %}">
+{% csrf_token %}
+<button type="submit">Remover</button>
+</form>
+</td>
+</tr>
+{% endfor %}
+<tr><th colspan="2">Total</th><th>R$ {{ total }}</th><th></th></tr>
+</table>
+{% if user.is_authenticated %}
+<form method="post" action="{% url 'checkout' %}">
+{% csrf_token %}
+<button type="submit">Finalizar compra</button>
+</form>
+{% else %}
+<p>Para finalizar a compra, <a href="{% url 'rest_framework:login' %}?next=/carrinho/">entre na sua conta</a>.
+Seu carrinho será mantido.</p>
+{% endif %}
+{% else %}
+<p>Seu carrinho está vazio. <a href="{% url 'catalogo' %}">Ver o catálogo</a></p>
+{% endif %}
+<script>
+try { localStorage.setItem('itensCarrinho', '{{ quantidade_total }}'); } catch (e) {}
+</script>
+{% endblock %}

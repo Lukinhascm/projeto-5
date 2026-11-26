@@ -1,0 +1,36 @@
+{% extends 'loja/base.html' %}
+{% block titulo %}Avaliar {{ produto.nome }} | Marketplace IESB{% endblock %}
+{% block conteudo %}
+<h1>Avaliar {{ produto.nome }}</h1>
+<p>R$ {{ produto.preco }} — {{ produto.categoria.nome }}</p>
+{% if pode_avaliar %}
+<form method="post">
+{% csrf_token %}
+<label>Nota (1 a 5)
+<select name="nota" required>
+<option value="5">5</option>
+<option value="4">4</option>
+<option value="3">3</option>
+<option value="2">2</option>
+<option value="1">1</option>
+</select>
+</label>
+<label>Comentário
+<textarea name="comentario" rows="4"></textarea>
+</label>
+<button type="submit">Publicar avaliação</button>
+</form>
+{% else %}
+<p>Só quem comprou este produto em um pedido pago ou enviado pode avaliá-lo.</p>
+{% endif %}
+<h2>Avaliações</h2>
+{% for avaliacao in avaliacoes %}
+<article class="card">
+<strong>{{ avaliacao.nota }}/5</strong> — {{ avaliacao.usuario.username }}
+<p>{{ avaliacao.comentario }}</p>
+</article>
+{% empty %}
+<p>Nenhuma avaliação ainda.</p>
+{% endfor %}
+<p><a href="{% url 'catalogo' %}">Voltar ao catálogo</a></p>
+{% endblock %}

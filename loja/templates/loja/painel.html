@@ -1,0 +1,41 @@
+{% extends 'loja/base.html' %}
+{% block titulo %}Relatório de vendas | Marketplace IESB{% endblock %}
+{% block conteudo %}
+<h1>Relatório de vendas</h1>
+<p>Os valores consideram pedidos que não foram cancelados. Cada vendedor vê somente os próprios produtos. O superusuário vê o conjunto completo.</p>
+<p>
+Quantidade vendida: {{ totais.quantidade|default:0 }}<br>
+Total: R$ {{ totais.total|default:"0.00" }}
+</p>
+<h2>Por produto</h2>
+{% if por_produto %}
+<table>
+<tr><th>Produto</th><th>Categoria</th><th>Quantidade</th><th>Total</th></tr>
+{% for linha in por_produto %}
+<tr>
+<td>{{ linha.produto__nome }}</td>
+<td>{{ linha.produto__categoria__nome }}</td>
+<td>{{ linha.quantidade }}</td>
+<td>R$ {{ linha.total }}</td>
+</tr>
+{% endfor %}
+</table>
+{% else %}
+<p>Nenhuma venda registrada.</p>
+{% endif %}
+<h2>Por categoria</h2>
+{% if por_categoria %}
+<table>
+<tr><th>Categoria</th><th>Quantidade</th><th>Total</th></tr>
+{% for linha in por_categoria %}
+<tr>
+<td>{{ linha.produto__categoria__nome }}</td>
+<td>{{ linha.quantidade }}</td>
+<td>R$ {{ linha.total }}</td>
+</tr>
+{% endfor %}
+</table>
+{% else %}
+<p>Nenhuma venda por categoria.</p>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,113 @@
+{% extends 'loja/base.html' %}
+{% block titulo %}Catálogo | Marketplace IESB{% endblock %}
+{% block conteudo %}
+<h1>Catálogo</h1>
+<form id="form-csrf">{% csrf_token %}</form>
+<form id="filtros">
+<label>Categoria <input id="filtro-categoria" placeholder="id ou nome"></label>
+<label>Preço mínimo <input id="filtro-min" inputmode="decimal"></label>
+<label>Preço máximo <input id="filtro-max" inputmode="decimal"></label>
+<button type="submit">Filtrar</button>
+</form>
+<p id="status">Carregando produtos...</p>
+<div id="grade" class="grade"></div>
+<script>
+const contador = document.getElementById('contador');
+const status = document.getElementById('status');
+const grade = document.getElementById('grade');
+const csrf = document.querySelector('#form-csrf [name=csrfmiddlewaretoken]').value;
+
+function lerContador() {
+  try { return Number(localStorage.getItem('itensCarrinho') || 0); } catch (e) { return 0; }
+}
+function gravarContador(n) {
+  try { localStorage.setItem('itensCarrinho', String(n)); } catch (e) { /* ignora */ }
+  contador.textContent = n;
+}
+contador.textContent = lerContador();
+
+function adicionar(id) {
+  fetch('/carrinho/adicionar/' + id + '/', {
+    method: 'POST',
+    headers: { 'X-CSRFToken': csrf, 'X-Requested-With': 'fetch' }
+  })
+    .then(function (r) {
+      if (!r.ok) { throw new Error('HTTP ' + r.status); }
+      return r.json();
+    })
+    .then(function (dados) { gravarContador(dados.itens); })
+    .catch(function (e) { alert('Não foi possível adicionar ao carrinho.'); console.error(e); });
+}
+
+function montarGrade(produtos) {
+  grade.textContent = '';
+  if (produtos.length === 0) {
+    status.hidden = false;
+    status.textContent = 'Nenhum produto cadastrado.';
+    return;
+  }
+  status.hidden = true;
+  produtos.forEach(function (p) {
+    const card = document.createElement('div');
+    card.className = 'card';
+    const titulo = document.createElement('h3');
+    titulo.textContent = p.nome;
+    const cat = document.createElement('small');
+    cat.textContent = p.categoria_nome;
+    const preco = document.createElement('p');
+    preco.className = 'preco';
+    preco.textContent = 'R$ ' + p.preco;
+    const estoque = document.createElement('p');
+    estoque.textContent = 'Estoque: ' + p.estoque;
+    const botao = document.createElement('button');
+    botao.textContent = p.estoque > 0 ? 'Adicionar ao carrinho' : 'Sem estoque';
+    botao.disabled = p.estoque <= 0;
+    botao.addEventListener('click', function () { adicionar(p.id); });
+    const avaliar = document.createElement('a');
+    avaliar.href = '/avaliar/' + p.id + '/';
+    avaliar.textContent = p.media_avaliacoes === null ? 'Avaliar' : 'Nota média: ' + p.media_avaliacoes;
+    [titulo, cat, preco, estoque, botao, avaliar].forEach(function (el) { card.appendChild(el); });
+    grade.appendChild(card);
+  });
+}
+
+function carregar(url) {
+  status.hidden = false;
+  status.textContent = 'Carregando produtos...';
+  fetch(url)
+    .then(function (r) {
+      if (!r.ok) { throw new Error('HTTP ' + r.status); }
+      return r.json();
+    })
+    .then(montarGrade)
+    .catch(function (e) {
+      status.textContent = 'Não foi possível carregar o catálogo.';
+      console.error(e);
+    });
+}
+
+fetch('/api/produtos/')
+  .then(function (r) {
+    if (!r.ok) { throw new Error('HTTP ' + r.status); }
+    return r.json();
+  })
+  .then(montarGrade)
+  .catch(function (e) {
+    status.textContent = 'Não foi possível carregar o catálogo.';
+    console.error(e);
+  });
+
+document.getElementById('filtros').addEventListener('submit', function (evento) {
+  evento.preventDefault();
+  const params = new URLSearchParams();
+  const categoria = document.getElementById('filtro-categoria').value.trim();
+  const minimo = document.getElementById('filtro-min').value.trim();
+  const maximo = document.getElementById('filtro-max').value.trim();
+  if (categoria) params.set('categoria', categoria);
+  if (minimo) params.set('preco_min', minimo);
+  if (maximo) params.set('preco_max', maximo);
+  const consulta = params.toString();
+  carregar('/api/produtos/' + (consulta ? '?' + consulta : ''));
+});
+</script>
+{% endblock %}
